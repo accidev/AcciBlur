@@ -1,0 +1,193 @@
+{
+  "name": "acciblur",
+  "displayName": "AcciBlur",
+  "description": "Acrylic and Mica window blur for VS Code on Windows 11, plus a color theme per project.",
+  "version": "0.1.0",
+  "publisher": "accidev",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1b1f3a",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/accidev/AcciBlur.git"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Themes",
+    "Other"
+  ],
+  "keywords": [
+    "blur",
+    "acrylic",
+    "mica",
+    "glass",
+    "transparent",
+    "vibrancy",
+    "theme",
+    "workspace",
+    "windows 11"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "acciblur.selectProjectTheme",
+        "title": "Select Project Theme",
+        "category": "AcciBlur"
+      },
+      {
+        "command": "acciblur.enableBlur",
+        "title": "Enable Window Blur",
+        "category": "AcciBlur"
+      },
+      {
+        "command": "acciblur.disableBlur",
+        "title": "Disable Window Blur",
+        "category": "AcciBlur"
+      },
+      {
+        "command": "acciblur.blurMenu",
+        "title": "Window Blur Options",
+        "category": "AcciBlur"
+      }
+    ],
+    "configuration": {
+      "title": "AcciBlur",
+      "properties": {
+        "acciblur.blur.material": {
+          "type": "string",
+          "enum": [
+            "acrylic",
+            "mica",
+            "tabbed"
+          ],
+          "enumDescriptions": [
+            "Strong blur of everything behind the window.",
+            "Soft tint taken from the desktop wallpaper. Cheapest for the GPU.",
+            "Mica variant with a stronger wallpaper tint."
+          ],
+          "default": "acrylic",
+          "scope": "application",
+          "order": 0,
+          "description": "Windows 11 backdrop material behind the VS Code window."
+        },
+        "acciblur.blur.opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 60,
+          "scope": "application",
+          "order": 1,
+          "description": "How much of the theme color covers the blur, in percent. 0 is fully see-through, 100 is opaque. Used by every surface without its own value."
+        },
+        "acciblur.blur.titleBarOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 2,
+          "description": "Opacity of the title bar. Empty uses the general opacity."
+        },
+        "acciblur.blur.activityBarOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 3,
+          "description": "Opacity of the activity bar. Empty uses the general opacity."
+        },
+        "acciblur.blur.sideBarOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 4,
+          "description": "Opacity of the primary and secondary side bars. Empty uses the general opacity."
+        },
+        "acciblur.blur.editorOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 5,
+          "description": "Opacity of the editor area. Empty uses the general opacity."
+        },
+        "acciblur.blur.tabsOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 6,
+          "description": "Opacity of the editor tab strip. Empty uses the general opacity."
+        },
+        "acciblur.blur.panelOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 7,
+          "description": "Opacity of the bottom panel. Empty uses the general opacity."
+        },
+        "acciblur.blur.statusBarOpacity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "default": null,
+          "scope": "application",
+          "order": 8,
+          "description": "Opacity of the status bar. Empty uses the general opacity."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "vscode:uninstall": "node ./out/uninstall.js",
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "test": "npm run compile && node --test out/test/patch.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "1.95.0",
+    "typescript": "^5.6.0"
+  }
+}

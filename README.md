@@ -1,1 +1,72 @@
-Blur your Windows VS code.
+# AcciBlur
+
+Acrylic and Mica window blur for VS Code on Windows 11, plus a color theme per project.
+
+## Features
+
+- **Window blur.** The desktop shows through the VS Code window with a Windows 11 backdrop: `acrylic`, `mica` or `tabbed`.
+- **Opacity per surface.** Set how see-through the title bar, activity bar, side bars, editor, tab strip, panel and status bar are. Changes apply at once, without a restart.
+- **Works with any color theme.** The tint comes from the colors of the active theme.
+- **Theme per project.** Click the theme name in the status bar, move through the list to preview, press Enter. The project keeps its theme; other windows keep theirs.
+
+## Requirements
+
+- Window blur: Windows 11 22H2 or newer, and the custom title bar (`"window.titleBarStyle": "custom"`, the default).
+- Theme per project: any platform.
+
+## Usage
+
+| Command | What it does |
+| --- | --- |
+| `AcciBlur: Select Project Theme` | Pick a color theme for the open folder or workspace. The first item returns the project to the global theme. |
+| `AcciBlur: Enable Window Blur` | Install the blur. VS Code must be closed and started again once. |
+| `AcciBlur: Disable Window Blur` | Turn the blur off and restore the VS Code files. |
+| `AcciBlur: Window Blur Options` | Toggle the blur, switch the material, open the settings. |
+
+Both status bar items on the right run these commands.
+
+The project theme is stored in the workspace settings (`.vscode/settings.json` or the `.code-workspace` file) as `workbench.colorTheme`.
+
+## Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `acciblur.blur.material` | `acrylic` | Backdrop material: `acrylic`, `mica` or `tabbed`. |
+| `acciblur.blur.opacity` | `60` | How much of the theme color covers the blur, 0 to 100. |
+| `acciblur.blur.titleBarOpacity` | empty | Each of these overrides the general opacity for one surface. |
+| `acciblur.blur.activityBarOpacity` | empty | |
+| `acciblur.blur.sideBarOpacity` | empty | |
+| `acciblur.blur.editorOpacity` | empty | |
+| `acciblur.blur.tabsOpacity` | empty | |
+| `acciblur.blur.panelOpacity` | empty | |
+| `acciblur.blur.statusBarOpacity` | empty | |
+
+## How the blur works
+
+**The blur modifies one file of your VS Code installation.** VS Code has no API for window transparency, so this is the only way.
+
+- `Enable Window Blur` adds one line to the end of `resources/app/out/main.js`. The line sits between the markers `/* acciblur-start */` and `/* acciblur-end */` and loads a small script from the extension's storage folder.
+- The script runs in the main process of VS Code. It sets the window backdrop material and adds CSS that makes the surfaces see-through.
+- No other file is changed. VS Code does not verify `main.js`, so there is no "installation appears to be corrupt" warning.
+- `Disable Window Blur` and uninstalling the extension remove the line.
+- The theme per project uses only the public settings API and changes no VS Code files.
+
+Every VS Code update installs a clean `main.js`. AcciBlur adds the line again on the next start and asks you to restart VS Code once.
+
+If VS Code is installed for all users (in `Program Files`), start it as administrator once to enable or disable the blur.
+
+## Known limits
+
+- The integrated terminal stays solid with GPU rendering. Set `"terminal.integrated.gpuAcceleration": "off"` for a see-through terminal.
+- Webviews (extension pages, Markdown preview, the settings of some extensions) keep their own background.
+- Floating editor windows are not blurred.
+- Windows shows a solid color instead of acrylic when the window is inactive, in battery saver mode, or when "Transparency effects" is off in Windows settings.
+- A VS Code update can change the internals this extension relies on. If the blur stops working, disable it and report an issue.
+
+## Restore by hand
+
+If VS Code does not start after you enable the blur, open `resources/app/out/main.js` in the VS Code installation folder, delete everything from `/* acciblur-start */` to `/* acciblur-end */` and save. Reinstalling VS Code does the same.
+
+## License
+
+[MIT](LICENSE)
