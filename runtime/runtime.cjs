@@ -23,6 +23,61 @@ function isActive(win) {
   return config.enabled === true && isWorkbench(win);
 }
 
+// Runs inside a webview document. A webview is another frame, so the window CSS does not reach it.
+// VS Code gives a webview the theme colors as inline variables on the root element.
+function styleWebview(settings) {
+  const state = (window.acciblur ??= { sheet: new CSSStyleSheet() });
+  state.observer?.disconnect();
+  const update = () => {
+    const root = document.documentElement;
+    const rules = [];
+    if (settings && root) {
+      const color = name => root.style.getPropertyValue(`--vscode-${name}`);
+      for (const [name, percent] of Object.entries(settings.colors)) {
+        if (color(name)) {
+          rules.push(`--vscode-${name}:color-mix(in srgb,${color(name)} ${percent}%,transparent)!important`);
+        }
+      }
+      if (settings.outline && color(settings.outline)) {
+        rules.push(`-webkit-text-stroke:2px ${color(settings.outline)}`, 'paint-order:stroke fill');
+      }
+      // VS Code replaces the root element on each content load and rewrites the variables on each theme change.
+      state.observer.observe(document, { childList: true });
+      state.observer.observe(root, { attributes: true, attributeFilter: ['style'] });
+    }
+    state.sheet.replaceSync(`:root{${rules.join(';')}}`);
+    if (!document.adoptedStyleSheets.includes(state.sheet)) {
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, state.sheet];
+    }
+  };
+  state.observer = new MutationObserver(update);
+  update();
+}
+
+function webviewSettings(frame) {
+  const { sideBar, editor, panel } = config.opacity;
+  // A view lies on a side bar or on the panel, an editor lies on the editor area.
+  // That surface has its tint already, so the webview must not add the same tint again.
+  const view = [frame.url, frame.parent?.url].some(url => url?.includes('purpose=webviewView'));
+  // The text outline of a webview follows the switch of the surface under it.
+  const outline = name => config.outline?.[name] === true && `${name}-background`;
+  return view
+    ? { outline: outline('sideBar'), colors: { 'sideBar-background': 0, 'panel-background': 0, 'editor-background': editor } }
+    : { outline: outline('editor'), colors: { 'editor-background': 0, 'sideBar-background': sideBar, 'panel-background': panel } };
+}
+
+function applyToFrame(win, frame) {
+  try {
+    if (!frame.url.startsWith('vscode-webview://')) {
+      return;
+    }
+    const settings = isActive(win) && config.opacity ? webviewSettings(frame) : null;
+    frame.executeJavaScript(`(${styleWebview})(${JSON.stringify(settings)})`).catch(() => {});
+  } catch {
+    // The frame is gone.
+  }
+}
+
 async function apply(win) {
   if (win.isDestroyed()) {
     return;
@@ -34,6 +89,9 @@ async function apply(win) {
   }
   if (win.isDestroyed()) {
     return;
+  }
+  for (const frame of win.webContents.mainFrame.framesInSubtree) {
+    applyToFrame(win, frame);
   }
   if (!isActive(win)) {
     if (state.blurred) {
@@ -84,6 +142,9 @@ function track(win) {
   };
 
   win.webContents.on('dom-ready', () => schedule(win));
+  win.webContents.on('frame-created', (_event, { frame }) => {
+    frame?.on('dom-ready', () => applyToFrame(win, frame));
+  });
   win.on('closed', () => windows.delete(win));
   schedule(win);
 }

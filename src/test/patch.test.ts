@@ -22,7 +22,9 @@ test('css tints every surface and clamps opacity', () => {
   const opacity = Object.fromEntries(SURFACES.map(name => [name, 40])) as Record<SurfaceName, number>;
   opacity.sideBar = 250;
   opacity.panel = -5;
-  const css = buildCss(opacity);
+  const css = buildCss(opacity, { editor: true });
+  assert.ok(css.includes('-webkit-text-stroke:2px var(--vscode-editor-background)'));
+  assert.ok(css.includes('-webkit-text-stroke:0 var(--vscode-statusBar-background)'));
   assert.ok(css.includes('var(--vscode-editor-background) 40%'));
   assert.ok(css.includes('var(--vscode-sideBar-background) 100%'));
   assert.ok(css.includes('var(--vscode-panel-background) 0%'));

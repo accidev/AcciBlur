@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Gap between the title bar and the floating panels, the same as the gap above the status bar.
+- Optional text outline in the theme color. Text stays readable when the backdrop is bright and the theme is dark, or the reverse. The setting `acciblur.blur.outline` turns it on for each surface.
+- Webviews that paint with the theme colors are see-through. VS Code must be closed and started again once after the update.
+
 ## 0.1.0
 
 - Window blur for Windows 11 with acrylic, mica and tabbed materials.

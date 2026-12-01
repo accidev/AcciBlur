@@ -244,12 +244,13 @@ function syncRuntimeFiles(enabled = blurEnabled()): void {
   const opacity = Object.fromEntries(
     SURFACES.map(name => [name, settings.get<number | null>(`${name}Opacity`) ?? general])
   ) as Record<SurfaceName, number>;
+  const outline = settings.get<Partial<Record<SurfaceName, boolean>>>('outline', {});
 
   fs.mkdirSync(context.globalStorageUri.fsPath, { recursive: true });
   writeIfChanged(runtimeFile('runtime.cjs'), fs.readFileSync(context.asAbsolutePath('runtime/runtime.cjs'), 'utf8'));
   writeIfChanged(
     runtimeFile('config.json'),
-    JSON.stringify({ enabled, material: settings.get('material', 'acrylic'), css: buildCss(opacity) })
+    JSON.stringify({ enabled, material: settings.get('material', 'acrylic'), css: buildCss(opacity, outline), opacity, outline })
   );
 }
 

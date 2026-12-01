@@ -52,17 +52,29 @@ function percent(value: number): number {
   return Math.min(100, Math.max(0, Number.isFinite(value) ? value : 100));
 }
 
-export function buildCss(opacity: Record<SurfaceName, number>): string {
+export function buildCss(
+  opacity: Record<SurfaceName, number>,
+  outline: Partial<Record<SurfaceName, boolean>> = {}
+): string {
   const rules = [
     `html,body,${W},${W}>.monaco-grid-view{background:transparent!important}`,
     `${scoped(CLEARED)}{background:transparent!important}`
   ];
   for (const name of SURFACES) {
     const { color, selectors } = TINTED[name];
+    const theme = `var(--vscode-${color})`;
+    // The optional text outline has the theme color of its surface. It cannot be seen over a backdrop
+    // of that color. Over a backdrop of the opposite brightness it keeps the text readable.
+    // The outline is inherited, so a surface without it needs width 0 to stop the outline of its parent.
+    const width = outline[name] ? '2px' : '0';
     rules.push(
-      `${scoped(selectors)}{background:color-mix(in srgb,var(--vscode-${color}) ${percent(opacity[name])}%,transparent)!important}`
+      `${scoped(selectors)}{background:color-mix(in srgb,${theme} ${percent(opacity[name])}%,transparent)!important;-webkit-text-stroke:${width} ${theme};paint-order:stroke fill}`
     );
   }
+  // VS Code leaves a gap under the floating cards and none above them. The title bar gives up the same gap.
+  rules.push(
+    `${W}.floating-panels .part.titlebar{height:calc(100% - var(--modern-ui-floating-card-statusbar-margin,0px))!important}`
+  );
   const editor = Math.max(percent(opacity.editor), 25);
   // The minimap paints an opaque canvas, so the whole element fades instead of its background.
   rules.push(`${W} .part .minimap{opacity:${editor / 100}!important}`);

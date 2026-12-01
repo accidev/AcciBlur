@@ -7,6 +7,8 @@ Acrylic and Mica window blur for VS Code on Windows 11, plus a color theme per p
 - **Window blur.** The desktop shows through the VS Code window with a Windows 11 backdrop: `acrylic`, `mica` or `tabbed`.
 - **Opacity per surface.** Set how see-through the title bar, activity bar, side bars, editor, tab strip, panel and status bar are. Changes apply at once, without a restart.
 - **Works with any color theme.** The tint comes from the colors of the active theme.
+- **Readable text.** An optional text outline in the theme color keeps text readable when a bright window is behind a dark theme. Turn it on for each surface.
+- **See-through extension panels.** Webviews that use the theme colors, such as chat panels, get the same blur.
 - **Theme per project.** Click the theme name in the status bar, move through the list to preview, press Enter. The project keeps its theme; other windows keep theirs.
 
 ## Requirements
@@ -40,6 +42,7 @@ The project theme is stored in the workspace settings (`.vscode/settings.json` o
 | `acciblur.blur.tabsOpacity` | empty | |
 | `acciblur.blur.panelOpacity` | empty | |
 | `acciblur.blur.statusBarOpacity` | empty | |
+| `acciblur.blur.outline` | all off | Text outline for each surface. Turn it on where a surface is very see-through. |
 
 ## How the blur works
 
@@ -58,7 +61,7 @@ If VS Code is installed for all users (in `Program Files`), start it as administ
 ## Known limits
 
 - The integrated terminal stays solid with GPU rendering. Set `"terminal.integrated.gpuAcceleration": "off"` for a see-through terminal.
-- Webviews (extension pages, Markdown preview, the settings of some extensions) keep their own background.
+- A webview (an extension page or panel) is see-through only where it paints with the theme colors. A webview with colors of its own stays solid.
 - Floating editor windows are not blurred.
 - Windows shows a solid color instead of acrylic when the window is inactive, in battery saver mode, or when "Transparency effects" is off in Windows settings.
 - A VS Code update can change the internals this extension relies on. If the blur stops working, disable it and report an issue.

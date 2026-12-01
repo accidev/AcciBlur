@@ -2,7 +2,7 @@
   "name": "acciblur",
   "displayName": "AcciBlur",
   "description": "Acrylic and Mica window blur for VS Code on Windows 11, plus a color theme per project.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "Accidev",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -174,6 +174,45 @@
           "scope": "application",
           "order": 8,
           "description": "Opacity of the status bar. Empty uses the general opacity."
+        },
+        "acciblur.blur.outline": {
+          "type": "object",
+          "properties": {
+            "titleBar": {
+              "type": "boolean"
+            },
+            "activityBar": {
+              "type": "boolean"
+            },
+            "sideBar": {
+              "type": "boolean"
+            },
+            "editor": {
+              "type": "boolean"
+            },
+            "tabs": {
+              "type": "boolean"
+            },
+            "panel": {
+              "type": "boolean"
+            },
+            "statusBar": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "titleBar": false,
+            "activityBar": false,
+            "sideBar": false,
+            "editor": false,
+            "tabs": false,
+            "panel": false,
+            "statusBar": false
+          },
+          "scope": "application",
+          "order": 9,
+          "description": "Text outline in the theme color, for each surface. The outline keeps text readable on a very see-through surface, for example light text over a bright window. Extension panels follow the side bar switch, extension editors follow the editor switch."
         }
       }
     }
