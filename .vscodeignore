@@ -1,4 +1,6 @@
 .vscode/**
+.github/**
+images/icon.svg
 src/**
 out/test/**
 node_modules/**
