@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Screenshots in the description.
+
 ## 0.1.1
 
 - Gap between the title bar and the floating panels, the same as the gap above the status bar.

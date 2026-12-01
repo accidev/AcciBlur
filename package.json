@@ -2,7 +2,7 @@
   "name": "acciblur",
   "displayName": "AcciBlur",
   "description": "Acrylic and Mica window blur for VS Code on Windows 11, plus a color theme per project.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "Accidev",
   "license": "MIT",
   "icon": "images/icon.png",
