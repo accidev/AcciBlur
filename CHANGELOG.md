@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Window blur on Windows 10. Windows 10 has one blur, so the material setting applies to Windows 11 only.
+
 ## 0.1.2
 
 - Screenshots in the description.

@@ -1,8 +1,8 @@
 {
   "name": "acciblur",
   "displayName": "AcciBlur",
-  "description": "Acrylic and Mica window blur for VS Code on Windows 11, plus a color theme per project.",
-  "version": "0.1.2",
+  "description": "Window blur for VS Code on Windows 10 and 11, with acrylic and mica on Windows 11, plus a color theme per project.",
+  "version": "0.2.0",
   "publisher": "Accidev",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -30,7 +30,8 @@
     "vibrancy",
     "theme",
     "workspace",
-    "windows 11"
+    "windows 11",
+    "windows 10"
   ],
   "extensionKind": [
     "ui"
@@ -80,7 +81,7 @@
           "default": "acrylic",
           "scope": "application",
           "order": 0,
-          "description": "Windows 11 backdrop material behind the VS Code window."
+          "description": "Windows 11 backdrop material behind the VS Code window. Windows 10 has one blur and ignores this setting."
         },
         "acciblur.blur.opacity": {
           "type": "number",
