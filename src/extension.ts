@@ -7,6 +7,13 @@ import { buildCss, SURFACES, SurfaceName } from './css';
 import { applyPatch, isPatched, removePatch } from './patch';
 
 const MATERIALS = ['acrylic', 'mica', 'tabbed'];
+const WINDOWS = process.platform === 'win32';
+const BUILD = Number(os.release().split('.')[2]);
+// The backdrop materials came with Windows 11 22H2. Windows 10 and macOS have one backdrop, so there is nothing to choose.
+const HAS_MATERIALS = WINDOWS && BUILD >= 22621;
+// Linux has no blur that works in every compositor, and Electron cannot make an open window see-through there.
+// ponytail: the macOS path (setVibrancy in the runtime) has never run on a Mac. Add darwin here after a test on a Mac.
+const CAN_BLUR = WINDOWS;
 const WORKSPACE = vscode.ConfigurationTarget.Workspace;
 
 let context: vscode.ExtensionContext;
@@ -20,7 +27,7 @@ export function activate(extensionContext: vscode.ExtensionContext): void {
   themeItem.name = 'AcciBlur: Project Theme';
   themeItem.command = 'acciblur.selectProjectTheme';
 
-  if (process.platform === 'win32') {
+  if (CAN_BLUR) {
     blurItem = vscode.window.createStatusBarItem('acciblur.blur', vscode.StatusBarAlignment.Right, 99);
     blurItem.name = 'AcciBlur: Window Blur';
     blurItem.command = 'acciblur.blurMenu';
@@ -255,13 +262,14 @@ function syncRuntimeFiles(enabled = blurEnabled()): void {
 }
 
 function blurProblem(): string | undefined {
-  if (process.platform !== 'win32') {
-    return 'AcciBlur: window blur works on Windows 11 only.';
+  if (!CAN_BLUR) {
+    return 'AcciBlur: window blur works on Windows only.';
   }
-  if (Number(os.release().split('.')[2]) < 22621) {
-    return 'AcciBlur: window blur needs Windows 11 22H2 or newer.';
+  // Windows 11 21H2 has no backdrop materials, and the accent blur of Windows 10 is not tested there.
+  if (WINDOWS && BUILD >= 22000 && BUILD < 22621) {
+    return 'AcciBlur: window blur does not work on Windows 11 21H2. Update Windows to 22H2 or newer.';
   }
-  if (vscode.workspace.getConfiguration('window').get('titleBarStyle') === 'native') {
+  if (WINDOWS && vscode.workspace.getConfiguration('window').get('titleBarStyle') === 'native') {
     return 'AcciBlur: set "window.titleBarStyle" to "custom" first. Windows cannot blur a window with the native title bar.';
   }
   return undefined;
@@ -270,7 +278,9 @@ function blurProblem(): string | undefined {
 function describe(error: unknown): string {
   const code = (error as NodeJS.ErrnoException)?.code;
   if (code === 'EPERM' || code === 'EACCES') {
-    return 'AcciBlur: cannot write to the VS Code install folder. Start VS Code as administrator once and run the command again.';
+    return WINDOWS
+      ? 'AcciBlur: cannot write to the VS Code install folder. Start VS Code as administrator once and run the command again.'
+      : 'AcciBlur: cannot write to the VS Code application. Allow VS Code in System Settings > Privacy & Security > App Management and run the command again.';
   }
   return `AcciBlur: ${error instanceof Error ? error.message : String(error)}`;
 }
@@ -344,8 +354,12 @@ async function blurMenu(): Promise<void> {
   const pick = await vscode.window.showQuickPick(
     [
       toggle,
-      { label: 'Material', kind: vscode.QuickPickItemKind.Separator },
-      ...MATERIALS.map(label => ({ label, description: label === current ? 'current' : undefined })),
+      ...(HAS_MATERIALS
+        ? [
+            { label: 'Material', kind: vscode.QuickPickItemKind.Separator },
+            ...MATERIALS.map(label => ({ label, description: label === current ? 'current' : undefined }))
+          ]
+        : []),
       { label: '', kind: vscode.QuickPickItemKind.Separator },
       openSettings
     ],

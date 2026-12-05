@@ -1,9 +1,16 @@
 const { app, BrowserWindow } = require('electron');
+const { execFile } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const configPath = path.join(__dirname, 'config.json');
 const TRANSPARENT = '#00000000';
+// Windows 10 has no backdrop materials. Its blur is an accent policy of the window, and Electron has no API for it.
+const WINDOWS_10 = process.platform === 'win32' && Number(os.release().split('.')[2]) < 22000;
+const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+// Accent state 3 is the plain blur. State 4 is acrylic: it makes a window lag behind the mouse on Windows 10.
+const ACCENT_BLUR = 3;
 const windows = new Map();
 let config = { enabled: false };
 
@@ -78,6 +85,47 @@ function applyToFrame(win, frame) {
   }
 }
 
+// Sets the accent policy of the window with a Windows PowerShell helper. The policy stays until the window closes.
+function setAccent(win, accent) {
+  const state = windows.get(win);
+  if (state.accent === accent) {
+    return Promise.resolve();
+  }
+  state.accent = accent;
+  const handle = win.getNativeWindowHandle();
+  const hwnd = handle.length === 8 ? handle.readBigInt64LE() : handle.readInt32LE();
+  // The policy is: state, flags (2 uses the color), color AABBGGRR, animation. The color is an almost clear tint.
+  const script = [
+    `Add-Type -Namespace AcciBlur -Name User32 -MemberDefinition '[DllImport("user32.dll")] public static extern int SetWindowCompositionAttribute(IntPtr window, ref Data data); public struct Data { public int Attribute; public IntPtr Policy; public IntPtr Size; }'`,
+    '$policy = [Runtime.InteropServices.Marshal]::AllocHGlobal(16)',
+    `[Runtime.InteropServices.Marshal]::Copy([int[]](${accent}, 2, 0x01000000, 0), 0, $policy, 4)`,
+    `$data = New-Object 'AcciBlur.User32+Data' -Property @{ Attribute = 19; Policy = $policy; Size = [IntPtr]16 }`,
+    `$null = [AcciBlur.User32]::SetWindowCompositionAttribute([IntPtr]${hwnd}, [ref]$data)`
+  ].join('; ');
+  return new Promise(resolve => {
+    const child = execFile(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', '-'], { windowsHide: true, timeout: 20000 }, (error, _stdout, stderr) => {
+      if (error || stderr) {
+        console.error('[AcciBlur]', error || stderr);
+      }
+      resolve();
+    });
+    // Without a listener, a failed start of PowerShell is an uncaught error in the VS Code main process.
+    child.stdin?.on('error', () => {});
+    child.stdin?.end(`${script}\n`);
+  });
+}
+
+// macOS and Windows 10 have one backdrop for a window. The materials are a Windows 11 feature.
+async function setBackdrop(win, material) {
+  if (process.platform === 'darwin') {
+    win.setVibrancy(material === 'none' ? null : 'under-window');
+  } else if (WINDOWS_10) {
+    await setAccent(win, material === 'none' ? 0 : ACCENT_BLUR);
+  } else {
+    win.setBackgroundMaterial(material);
+  }
+}
+
 async function apply(win) {
   if (win.isDestroyed()) {
     return;
@@ -96,16 +144,21 @@ async function apply(win) {
   if (!isActive(win)) {
     if (state.blurred) {
       state.blurred = false;
-      win.setBackgroundMaterial('none');
-      state.setBackgroundColor(state.color);
+      await setBackdrop(win, 'none');
+      if (!win.isDestroyed()) {
+        state.setBackgroundColor(state.color);
+      }
     }
     return;
   }
   state.blurred = true;
-  win.setBackgroundMaterial(config.material);
+  await setBackdrop(win, config.material);
+  if (win.isDestroyed()) {
+    return;
+  }
   state.setBackgroundColor(TRANSPARENT);
   try {
-    state.setTitleBarOverlay({ color: TRANSPARENT });
+    state.setTitleBarOverlay?.({ color: TRANSPARENT });
   } catch {
   }
   state.cssKey = await win.webContents.insertCSS(config.css || '', { cssOrigin: 'user' });
@@ -128,7 +181,8 @@ function track(win) {
     blurred: false,
     color: win.getBackgroundColor(),
     setBackgroundColor: win.setBackgroundColor.bind(win),
-    setTitleBarOverlay: win.setTitleBarOverlay.bind(win)
+    // macOS has no caption buttons strip, so Electron has no such method there.
+    setTitleBarOverlay: win.setTitleBarOverlay?.bind(win)
   };
   windows.set(win, state);
 
@@ -137,9 +191,11 @@ function track(win) {
     state.color = color;
     state.setBackgroundColor(state.blurred ? TRANSPARENT : color);
   };
-  win.setTitleBarOverlay = overlay => {
-    state.setTitleBarOverlay(state.blurred ? { ...overlay, color: TRANSPARENT } : overlay);
-  };
+  if (state.setTitleBarOverlay) {
+    win.setTitleBarOverlay = overlay => {
+      state.setTitleBarOverlay(state.blurred ? { ...overlay, color: TRANSPARENT } : overlay);
+    };
+  }
 
   win.webContents.on('dom-ready', () => schedule(win));
   win.webContents.on('frame-created', (_event, { frame }) => {
